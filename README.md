@@ -6,7 +6,7 @@
 ## Kategori
 Arama Motoru Geliştirme
 
-## Ekip
+## Geliştirici
 Furkan Gökbayrak
 
 ## Kurulum ve çalıştırma

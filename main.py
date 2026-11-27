@@ -9,7 +9,7 @@ def main():
 
     with data_path.open("r", encoding="utf-8") as file:
         products = json.load(file)
-
+    
     index = build_index(products)
 
     print(f"{len(products)} ürün yüklendi.")

@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 .env
+prepare_data.py

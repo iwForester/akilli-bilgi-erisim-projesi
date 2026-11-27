@@ -9,10 +9,19 @@ WEIGHTS = {
     "review": 0.1,
 }
 
+STOP_WORDS = {
+    "a", "an", "the",
+    "and", "or",
+    "of", "for", "to",
+    "in", "on", "at", "by"
+}
+
 # Tokenizasyon func
 def tokenize(text):
+    
     text = text.translate(str.maketrans({"I": "ı", "İ": "i"})).lower()
-    return set(re.findall(r"[^\W_]+", text))
+    tokens = set(re.findall(r"[^\W_]+", text))
+    return tokens - STOP_WORDS
 
 # her bölge için kelime -> ürün eşleştirmesi yapar
 
@@ -57,7 +66,7 @@ def search(sorgu, urunler, index):
         if aday is None:
             aday = matches
         else:
-            aday = aday & matches  # kesişim - AND
+            aday = aday and matches  # kesişim - AND
 
     results = []
     for urun in urunler:

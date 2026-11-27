@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ürün Arama{% endblock %}</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <a href="#" class="logo">Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru</a>
+        <a href="https://github.com/iwForester/akilli-bilgi-erisim-projesi" class="lower-logo">F****n G****</a>
+    </header>
+    <h1 style="margin-left:30px">E-Ticaret Ürün Arama</h1>
+
+    <form method="get" action="/" class="form">
+        <input
+            placeholder="Ara..."
+            id="query"
+            type="search"
+            name="q"
+            value="{{ query }}"
+            aria-label="Ürün ara"
+        >
+
+        <button type="submit">Ara</button>
+
+        <div class="all-products">
+            <a href="/">Tüm ürünler</a>
+        </div>
+    </form>
+
+    <div class="bottom-table">
+        Deneme 
+    </div>
+
+</body>
+</html>

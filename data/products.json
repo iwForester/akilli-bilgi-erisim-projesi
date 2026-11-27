@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "title": "Kablosuz Kulaklık",
+    "brand": "SesTek",
+    "description": "Bluetooth bağlantılı, şarj kutulu kulaklık.",
+    "review": "Kulaklık rahat ve ses kalitesi iyi.",
+    "category": "Kulaklık",
+    "price": 1200,
+    "rating": 4.5
+  },
+    {
+    "id": 2,
+    "title": "Telefon Aksesuar Seti",
+    "brand": "MobilPlus",
+    "description": "Kılıf, şarj kablosu ve kulaklık içeren set.",
+    "review": "Kablo uzunluğu yeterli.",
+    "category": "Aksesuar",
+    "price": 450,
+    "rating": 4.0
+  },
+  {
+    "id": 3,
+    "title": "Kablosuz Mouse",
+    "brand": "KlikTek",
+    "description": "Sessiz tuşlara sahip kablosuz mouse.",
+    "review": "Bilgisayarda kullanımı rahat.",
+    "category": "Mouse",
+    "price": 650,
+    "rating": 4.3
+  }
+]

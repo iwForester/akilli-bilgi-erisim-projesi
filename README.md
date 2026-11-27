@@ -1,13 +1,13 @@
 # Akıllı Bilgi Erişim Sistemleri Projesi
 
 ## Proje konusu
-Konu kesinleşince eklenecek.
+Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru
+
+## Kategori
+Arama Motoru Geliştirme
 
 ## Ekip
-- Ad Soyad
-
-## Görev dağılımı
-Modüller netleşince sorumluları buraya eklenecek.
+Furkan Gökbayrak
 
 ## Kurulum ve çalıştırma
 Uygulama geliştirildikçe güncellenecek.

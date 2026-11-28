@@ -3,11 +3,13 @@ from collections import defaultdict # Olmayan anahtara erişilebilen dict librar
 
 # Bölge ağırlıkları
 WEIGHTS = {
-    "title": 0.4,
-    "brand": 0.3,
-    "description": 0.2,
-    "review": 0.1,
+    "title": 0.40,
+    "brand": 0.05,
+    "description": 0.30,
+    "category": 0.10,
+    "review": 0.15,
 }
+
 
 STOP_WORDS = {
     "a", "an", "the",
@@ -19,7 +21,7 @@ STOP_WORDS = {
 # Tokenizasyon func
 def tokenize(text):
     
-    text = text.translate(str.maketrans({"I": "ı", "İ": "i"})).lower()
+    text = text.lower()
     tokens = set(re.findall(r"[^\W_]+", text))
     return tokens - STOP_WORDS
 

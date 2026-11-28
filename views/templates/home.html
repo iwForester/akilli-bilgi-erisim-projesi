@@ -32,54 +32,51 @@
             <a href="/">Tüm ürünler</a>
         </div>
     </form>
-    <p style="margin-left: 50px;">{{ total }} ürün bulundu.</p>
+    <p style="margin-left: 50px;"> Alakalı {{ total }} ürün bulundu.</p>
 
     <div class="bottom-table">
         <table>
             <thead>
                 <tr>
+                    {% for column, label in [
+                        ("title", "Ürün"),
+                        ("brand", "Marka"),
+                        ("category", "Kategori"),
+                        ("price", "Fiyat"),
+                        ("rating", "Ürün puanı"),
+                        ("score", "Arama skoru")
+                    ] %}
                     <th>
-                        <button type="button" class="sort-button"
-                                data-next="asc"
-                                onclick="sortTable(this, 0, false)">
-                            Ürün ↕
-                        </button>
+                        <a class="sort-button" href="{{ sort_url(column) }}">
+                            {{ label }}
+                            {% if sort == column %}
+                                {{ "▲" if order == "asc" else "▼" }}
+                            {% else %}
+                                ↕
+                            {% endif %}
+                        </a>
                     </th>
-
-                    <th>Marka</th>
-
-                    <th>
-                        <button type="button" class="sort-button"
-                                data-next="desc"
-                                onclick="sortTable(this, 2, false)">
-                            Kategori ↕
-                        </button>
-                    </th>
-
-                    <th>
-                        <button type="button" class="sort-button"
-                                data-next="asc"
-                                onclick="sortTable(this, 3, true)">
-                            Fiyat ↕
-                        </button>
-                    </th>
-
-                    <th>
-                        <button type="button" class="sort-button"
-                                data-next="desc"
-                                onclick="sortTable(this, 4, true)">
-                            Ürün puanı ↕
-                        </button>
-                    </th>
-
-                    <th>Arama skoru</th>
+                    {% endfor %}
                 </tr>
             </thead>
 
             <tbody>
                 {% for product, score in results %}
                 <tr>
-                    <td>{{ product.title }}</td>
+                    <td data-sort="{{ product.title }}">
+                        <details class="product-details">
+                            <summary>{{ product.title | highlight(query) }}</summary>
+
+                            <p>
+                                <strong>Açıklama:</strong>
+                                {{ product.description | highlight(query) }}
+                            </p>
+                            <p><strong>Yorumlar:</strong></p>
+                            <p class="review-text">
+                                {{ (product.review or "Yorum bulunmuyor.") | highlight(query) }}
+                            </p>
+                        </details>
+                    </td>
                     <td>{{ product.brand or "-" }}</td>
                     <td>{{ product.category }}</td>
                     <td>{{ "%.2f"|format(product.price) }}</td>
@@ -99,6 +96,25 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% if total > 0 %}
+        <nav class="pagination" aria-label="Sonuç sayfaları">
+            {% if page > 1 %}
+                <a href="{{ url_for('home', q=query, sort=sort,
+                                order=order, page=page-1) }}">
+                    ← Önceki
+                </a>
+            {% endif %}
+
+            <span>Sayfa {{ page }} / {{ total_pages }}</span>
+
+            {% if page < total_pages %}
+                <a href="{{ url_for('home', q=query, sort=sort,
+                                order=order, page=page+1) }}">
+                    Sonraki →
+                </a>
+            {% endif %}
+        </nav>
+        {% endif %}
     </div>
     <script>
         function sortTable(button, columnIndex, numeric) {
@@ -114,8 +130,16 @@
             const descending = button.dataset.next === "desc";
 
             rows.sort(function (a, b) {
-                const first = a.cells[columnIndex].textContent.trim();
-                const second = b.cells[columnIndex].textContent.trim();
+                const first = (
+                    a.cells[columnIndex].dataset.sort ??
+                    a.cells[columnIndex].textContent
+                ).trim();
+
+                const second = (
+                    b.cells[columnIndex].dataset.sort ??
+                    b.cells[columnIndex].textContent
+                ).trim();
+                
 
                 let comparison;
 

@@ -7,12 +7,14 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 </head>
+
+
 <body>
     <header>
         <a href="#" class="logo">Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru</a>
-        <a href="https://github.com/iwForester/akilli-bilgi-erisim-projesi" class="lower-logo">F****n G****</a>
+        <a href="https://github.com/iwForester/akilli-bilgi-erisim-projesi" class="lower-logo">Furkan Gökbayrak</a>
     </header>
-    <h1 style="margin-left:30px">E-Ticaret Ürün Arama</h1>
+    <h1 style="margin-left:50px">E-Ticaret Ürün Arama</h1>
 
     <form method="get" action="/" class="form">
         <input
@@ -30,10 +32,125 @@
             <a href="/">Tüm ürünler</a>
         </div>
     </form>
+    <p style="margin-left: 50px;">{{ total }} ürün bulundu.</p>
 
     <div class="bottom-table">
-        Deneme 
+        <table>
+            <thead>
+                <tr>
+                    <th>
+                        <button type="button" class="sort-button"
+                                data-next="asc"
+                                onclick="sortTable(this, 0, false)">
+                            Ürün ↕
+                        </button>
+                    </th>
+
+                    <th>Marka</th>
+
+                    <th>
+                        <button type="button" class="sort-button"
+                                data-next="desc"
+                                onclick="sortTable(this, 2, false)">
+                            Kategori ↕
+                        </button>
+                    </th>
+
+                    <th>
+                        <button type="button" class="sort-button"
+                                data-next="asc"
+                                onclick="sortTable(this, 3, true)">
+                            Fiyat ↕
+                        </button>
+                    </th>
+
+                    <th>
+                        <button type="button" class="sort-button"
+                                data-next="desc"
+                                onclick="sortTable(this, 4, true)">
+                            Ürün puanı ↕
+                        </button>
+                    </th>
+
+                    <th>Arama skoru</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for product, score in results %}
+                <tr>
+                    <td>{{ product.title }}</td>
+                    <td>{{ product.brand or "-" }}</td>
+                    <td>{{ product.category }}</td>
+                    <td>{{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.rating }}</td>
+                    <td>
+                        {% if score is not none %}
+                            {{ "%.2f"|format(score) }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">Ürün bulunamadı.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
+    <script>
+        function sortTable(button, columnIndex, numeric) {
+            const table = button.closest("table");
+            const tbody = table.querySelector("tbody");
+
+            const rows = Array.from(tbody.rows).filter(function (row) {
+                return row.cells.length === 6;
+            });
+
+            if (rows.length === 0) return;
+
+            const descending = button.dataset.next === "desc";
+
+            rows.sort(function (a, b) {
+                const first = a.cells[columnIndex].textContent.trim();
+                const second = b.cells[columnIndex].textContent.trim();
+
+                let comparison;
+
+                if (numeric) {
+                    comparison = Number(first) - Number(second);
+                } else {
+                    comparison = first.localeCompare(
+                        second, "tr", { sensitivity: "base" }
+                    );
+                }
+
+                return descending ? -comparison : comparison;
+            });
+
+            rows.forEach(function (row) {
+                tbody.appendChild(row);
+            });
+
+            // Diğer başlıklardaki yön oklarını temizle.
+            table.querySelectorAll(".sort-button").forEach(function (item) {
+                const label = item.textContent.replace(/[↕▲▼]/g, "").trim();
+                item.textContent = label + " ↕";
+                item.closest("th").removeAttribute("aria-sort");
+            });
+
+            const label = button.textContent.replace(/[↕▲▼]/g, "").trim();
+            button.textContent = label + (descending ? " ▼" : " ▲");
+
+            button.closest("th").setAttribute(
+                "aria-sort", descending ? "descending" : "ascending"
+            );
+
+            button.dataset.next = descending ? "asc" : "desc";
+        }
+    </script>
 
 </body>
 </html>

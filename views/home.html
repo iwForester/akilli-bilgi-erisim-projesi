@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ürün Arama{% endblock %}</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+
+<body style="margin-bottom: 100px;">
+    <header>
+        <a href="#" class="logo">Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru</a>
+        <label class="lower-logo">Furkan Gökbayrak | <a href="https://github.com/iwForester/akilli-bilgi-erisim-projesi" class="lower-logo">GitHub</a></label>
+        
+
+    </header>
+    <h1 style="margin-left:50px">E-Ticaret Ürün Arama</h1>
+
+    <form method="get" action="/" class="form search-panel">
+        <label for="query">Arama sorgusu</label>
+        <input
+            placeholder="Ara..."
+            id="query"
+            type="search"
+            name="q"
+            value="{{ request.args.get('q', '') }}"
+        >
+
+        <div class="form-row">
+            <div>
+                <label for="category">Kategori</label>
+                <select id="category" name="category">
+                    <option value="">Tümü</option>
+
+                    {% for category in categories | default([]) %}
+                    <option
+                        value="{{ category }}"
+                        {% if request.args.get("category") == category %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ category }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="min_price">Min fiyat ($)</label>
+                <input
+                    id="min_price"
+                    name="min_price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Sınır yok"
+                    value="{{ request.args.get('min_price', '') }}"
+                >
+            </div>
+
+            <div>
+                <label for="max_price">Max fiyat ($)</label>
+                <input
+                    id="max_price"
+                    name="max_price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Sınır yok"
+                    value="{{ request.args.get('max_price', '') }}"
+                >
+            </div>
+
+            <div>
+                <label for="min_rating">Min ürün puanı</label>
+                <input
+                    id="min_rating"
+                    name="min_rating"
+                    type="number"
+                    min="1"
+                    max="5"
+                    step="0.1"
+                    placeholder="Sınır yok"
+                    value="{{ request.args.get('min_rating', '') }}"
+                >
+            </div>
+        </div>
+
+        <details class="search-settings">
+            <summary>Arama ayarları — alan ağırlıkları</summary>
+
+
+            <div class="form-row">
+                {% for field, label, default_weight in [
+                    ("title", "Başlık", 0.40),
+                    ("brand", "Marka", 0.05),
+                    ("description", "Açıklama", 0.30),
+                    ("category", "Kategori", 0.10),
+                    ("review", "Yorum", 0.15)
+                ] %}
+                <div>
+                    <label for="weight_{{ field }}">{{ label }}</label>
+                    <input
+                        id="weight_{{ field }}"
+                        name="weight_{{ field }}"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        required
+                        value="{{ request.args.get(
+                            'weight_' ~ field, default_weight
+                        ) }}"
+                    >
+                </div>
+                {% endfor %}
+            </div>
+            <p>* Ağırlıkların toplamı 1 olmalıdır.</p>
+
+        </details>
+
+        <div class="search-actions">
+            <button type="submit", style="padding-inline: 45px;">Ara</button>
+            <a href="{{ url_for('home') }}">Tüm ürünler / Sıfırla</a>
+        </div>
+    </form>
+    {% if errors %}
+    <div role="alert" style="margin: 15px 50px; color: #b00020;">
+        {% for error in errors %}
+            <p>{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <p style="margin-left: 50px;"> Alakalı {{ total }} ürün bulundu.</p>
+
+    <div class="bottom-table">
+        <table>
+            <thead>
+                <tr>
+                    {% for column, label in [
+                        ("title", "Ürün"),
+                        ("brand", "Marka"),
+                        ("category", "Kategori"),
+                        ("price", "Fiyat ($)"),
+                        ("rating", "Ürün puanı"),
+                        ("score", "Arama skoru")
+                    ] %}
+                    <th>
+                        <a class="sort-button" href="{{ sort_url(column) }}">
+                            {{ label }}
+                            {% if sort == column %}
+                                {{ "▲" if order == "asc" else "▼" }}
+                            {% else %}
+                                ↕
+                            {% endif %}
+                        </a>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for product, score in results %}
+                <tr>
+                    <td data-sort="{{ product.title }}">
+                        <details class="product-details">
+                            <summary>{{ product.title | highlight(query) }}</summary>
+
+                            <p>
+                                <strong>Açıklama:</strong>
+                                {{ product.description | highlight(query) }}
+                            </p>
+                            <p><strong>Yorumlar:</strong></p>
+                            <p class="review-text">
+                                {{ (product.review or "Yorum bulunmuyor.") | highlight(query) }}
+                            </p>
+                        </details>
+                    </td>
+                    <td>{{ product.brand or "-" }}</td>
+                    <td>{{ product.category }}</td>
+                    <td>{{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.rating }}</td>
+                    <td>
+                        {% if score is not none %}
+                            {{ "%.2f"|format(score) }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">Ürün bulunamadı.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if total > 0 %}
+        <nav class="pagination" aria-label="Sonuç sayfaları">
+            {% if page > 1 %}
+                <a href="{{ page_url(page=page-1) }}">
+                    ← Önceki
+                </a>
+            {% endif %}
+
+            <span>Sayfa {{ page }} / {{ total_pages }}</span>
+
+            {% if page < total_pages %}
+                <a href="{{ page_url(page=page+1) }}">
+                    Sonraki →
+                </a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </div>
+</body>
+</html>

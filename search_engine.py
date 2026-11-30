@@ -1,80 +1,97 @@
-import re  # Metinler üzerinde işlem için lib
-from collections import defaultdict # Olmayan anahtara erişilebilen dict library
-
-# Bölge ağırlıkları
-WEIGHTS = {
-    "title": 0.40,
-    "brand": 0.05,
-    "description": 0.30,
-    "category": 0.10,
-    "review": 0.15,
-}
+import re
+from collections import defaultdict
 
 
-STOP_WORDS = {
-    "a", "an", "the",
-    "and", "or",
-    "of", "for", "to",
-    "in", "on", "at", "by"
-}
+class ZoneSearchEngine:
+    """ Çok Alanlı (Zone / Parametric) E-Ticaret Ürün Arama Motoru"""
 
-# Tokenizasyon func
-def tokenize(text):
-    
-    text = text.lower()
-    tokens = set(re.findall(r"[^\W_]+", text))
-    return tokens - STOP_WORDS
+    DEFAULT_WEIGHTS = {
+        "title": 0.35,
+        "brand": 0.25,
+        "description": 0.20,
+        "category": 0.10,
+        "review": 0.10,
+    }
 
-# her bölge için kelime -> ürün eşleştirmesi yapar
+    STOP_WORDS = {
+        "a", "an", "the","and", "or", "of", "for", "to","in", "on", "at", "by"
+    }
 
-def build_index(urunler):
-    index = {}
-    for bolge in WEIGHTS:
-        index[bolge] = defaultdict(set)
+    def __init__(self, products, weights=None):
+        if not products:
+            raise ValueError("Ürün listesi boş olamaz.")
 
-    for urun in urunler:
-        for bolge in WEIGHTS:
-            for terim in tokenize(urun[bolge]):
-                index[bolge][terim].add(urun["id"])
-                #print(f"Bölge: {bolge}")
-                #print(f"Terim: {terim}")
-                #print(f"ID'ler: {index[bolge][terim]}")
-                #print("----------------")
-    return index       
+        self.products = products
+        # ID üzerinden ürüne hızlı erişim için sözlük yapısı
+        self.product_map = {urun["id"]: urun for urun in products}
+        self.weights = weights if weights is not None else self.DEFAULT_WEIGHTS.copy()
+        self.index = self._build_index()
 
-    
+    @classmethod
+    def tokenize(cls, text):
+        """ Tokenizasyon işlemi """
+        if not text:
+            return set()
+        text = str(text).lower()
+        tokens = set(re.findall(r"[^\W_]+", text))
+        return tokens - cls.STOP_WORDS
 
+    def _build_index(self):
+        """ Her bölge (zone) için kelime -> ürün ID'leri ters indeksini oluşturur. """
+        index = {bolge: defaultdict(set) for bolge in self.weights}
 
-def search(sorgu, urunler, index):
-    terms = tokenize(sorgu)
+        for urun in self.products:
+            urun_id = urun["id"]
+            for bolge in self.weights:
+                alan_metni = urun.get(bolge) or ""
+                for terim in self.tokenize(alan_metni):
+                    index[bolge][terim].add(urun_id)
 
+        return index
 
-    if not terms:
-        return []
+    def search(self, query, weights=None, match_all=True):
+        """
+        > query (str): Arama sorgusu  
+        > weights (dict, optional): özel bölge ağırlıkları
+        > match_all (bool): True ise AND / False ise OR eşleştirmesi ile getirir 
+        """
 
-    scores = defaultdict(float)
-    aday = None
+        active_weights = weights if weights is not None else self.weights
+        terms = self.tokenize(query)
 
-    for term in sorted(terms):
-        matches = set()
+        if not terms:
+            return []
 
-        for bolge, weight in WEIGHTS.items():
-            matched_ids = index[bolge].get(term, set())  # Eğer kelime bulunursa urun ID bulunmazsa set() dödür
-            matches.update(matched_ids)
+        scores = defaultdict(float)
+        candidate_ids = None
 
-            for urun_id in matched_ids:  # kelime bulunmasın a göre score artışı
-                scores[urun_id] += weight / len(terms)
+        for term in sorted(terms):
+            term_matches = set() # boş
 
-        if aday is None:
-            aday = matches
-        else:
-            aday = aday and matches  # kesişim - AND
+            for bolge, weight in active_weights.items():
+                if weight <= 0 or bolge not in self.index:
+                    continue
 
-    results = []
-    for urun in urunler:
-        if urun["id"] in aday:
-            results.append(
-                (urun, scores[urun["id"]])
-            )
+                matched_ids = self.index[bolge].get(term, set())
+                term_matches.update(matched_ids)
 
-    return sorted(results, key=lambda item: item[1], reverse=True) # büyükten küçüğe sıralama
+                for urun_id in matched_ids:
+                    scores[urun_id] += weight / len(terms)
+
+            if candidate_ids is None:
+                candidate_ids = term_matches
+            elif match_all:
+                candidate_ids &= term_matches
+            else:
+                candidate_ids |= term_matches
+
+        if not candidate_ids:
+            return []
+
+        results = [
+            (self.product_map[urun_id], scores[urun_id])
+            for urun_id in candidate_ids
+            if urun_id in self.product_map
+        ]
+
+        return sorted(results, key=lambda item: item[1], reverse=True)

@@ -1,24 +1,23 @@
 import json
-from pathlib import Path
-
+import math
 import re
-from markupsafe import Markup, escape
-from search_engine import tokenize
 
+from pathlib import Path
 from flask import Flask, render_template, request, url_for
-from search_engine import build_index, search
-
+from markupsafe import Markup, escape
+from search_engine import ZoneSearchEngine
 
 app = Flask(
     __name__,
-    template_folder="views/templates",
-    static_folder="views/static"
+    template_folder="views/",
+    static_folder="views/"
 )
+
 
 @app.template_filter("highlight")
 def highlight(text, query):
     text = str(text or "")
-    words = tokenize(query)
+    words = ZoneSearchEngine.tokenize(query)
 
     if not words:
         return escape(text)
@@ -32,12 +31,16 @@ def highlight(text, query):
         for i, part in enumerate(parts)
     )
 
+
 data_path = Path(__file__).parent / "data" / "products.json"
 
 with data_path.open("r", encoding="utf-8") as file:
     products = json.load(file)
 
-index = build_index(products)
+# OOP Arama Motoru nesnesini başlat
+engine = ZoneSearchEngine(products)
+WEIGHTS = engine.DEFAULT_WEIGHTS
+categories = sorted({product["category"] for product in products})
 
 PAGE_SIZE = 50
 
@@ -55,6 +58,63 @@ SORT_DEFAULTS = {
 @app.get("/")
 def home():
     query = request.args.get("q", "").strip()
+    category = request.args.get("category", "")
+    errors = []
+
+    # Boş filtre alanı sınır olmadığı anlamına gelir.
+    def read_number(name, label, default=None, minimum=0, maximum=None):
+        raw = request.args.get(name)
+
+        if raw is None or (not raw.strip() and default is None):
+            return default
+
+        try:
+            value = float(raw.replace(",", "."))
+
+            if not math.isfinite(value) or value < minimum:
+                raise ValueError
+
+            if maximum is not None and value > maximum:
+                raise ValueError
+
+            return value
+
+        except ValueError:
+            errors.append(f"{label} için geçerli bir sayı gir.")
+            return default
+
+    min_price = read_number("min_price", "Minimum fiyat")
+    max_price = read_number("max_price", "Maksimum fiyat")
+    min_rating = read_number(
+        "min_rating", "Minimum puan (1–5)",
+        minimum=1, maximum=5
+    )
+
+    # Formdaki ağırlıkları oku. Global WEIGHTS sözlüğünü değiştirme.
+    weights = {
+        field: read_number(
+            "weight_" + field,
+            field + " ağırlığı (0–1)",
+            default=default,
+            maximum=1
+        )
+        for field, default in WEIGHTS.items()
+    }
+
+    if not math.isclose(
+        sum(weights.values()), 1.0,
+        rel_tol=0, abs_tol=0.000001
+    ):
+        errors.append("Ağırlıkların toplamı 1 olmalıdır.")
+
+    if min_price is not None and max_price is not None:
+        if min_price > max_price:
+            errors.append(
+                "Minimum fiyat, maksimum fiyattan büyük olamaz."
+            )
+
+    if category and category not in categories:
+        errors.append("Geçerli bir kategori seç.")
 
     sort = request.args.get("sort", "score")
     if sort not in SORT_DEFAULTS:
@@ -64,13 +124,25 @@ def home():
     if order not in ("asc", "desc"):
         order = SORT_DEFAULTS[sort]
 
-    # Önce bütün ürünlerde arama yap.
-    if query:
-        results = search(query, products, index)
+    # Arama
+    if errors:
+        results = []
+    elif query:
+        results = engine.search(query, weights=weights)
     else:
         results = [(product, None) for product in products]
 
-    # Ardından bütün sonuçları sırala.
+    # Filtreler: sorgu boş olsa da uygulanır.
+    results = [
+        (product, score)
+        for product, score in results
+        if (not category or product["category"] == category)
+        and (min_price is None or product["price"] >= min_price)
+        and (max_price is None or product["price"] <= max_price)
+        and (min_rating is None or product["rating"] >= min_rating)
+    ]
+
+    # Sıralama
     def sort_key(item):
         product, score = item
 
@@ -88,26 +160,39 @@ def home():
         reverse=(order == "desc")
     )
 
-    # Son olarak yalnızca istenen sayfayı al.
+    # Sayfalama
     total = len(results)
     total_pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
 
     page = request.args.get("page", default=1, type=int)
     page = max(1, min(page, total_pages))
-
     start = (page - 1) * PAGE_SIZE
-    page_results = results[start:start + PAGE_SIZE]
 
-    # Başlığa tekrar tıklanınca sıralama yönünü değiştir.
+    # Bağlantılarda mevcut filtreleri ve ağırlıkları koru.
+    def result_url(**changes):
+        names = [
+            "q", "category", "min_price", "max_price", "min_rating"
+        ]
+        names += ["weight_" + field for field in WEIGHTS]
+
+        params = {
+            name: request.args[name]
+            for name in names
+            if name in request.args
+        }
+
+        params.update(q=query, sort=sort, order=order, page=page)
+        params.update(changes)
+
+        return url_for("home", **params)
+
     def sort_url(column):
+        next_order = SORT_DEFAULTS[column]
+
         if column == sort:
             next_order = "desc" if order == "asc" else "asc"
-        else:
-            next_order = SORT_DEFAULTS[column]
 
-        return url_for(
-            "home",
-            q=query,
+        return result_url(
             sort=column,
             order=next_order,
             page=1
@@ -116,13 +201,17 @@ def home():
     return render_template(
         "home.html",
         query=query,
-        results=page_results,
+        results=results[start:start + PAGE_SIZE],
         total=total,
         page=page,
         total_pages=total_pages,
         sort=sort,
         order=order,
-        sort_url=sort_url
+        sort_url=sort_url,
+        page_url=result_url,
+        categories=categories,
+        default_weights=WEIGHTS,
+        errors=errors
     )
 
 

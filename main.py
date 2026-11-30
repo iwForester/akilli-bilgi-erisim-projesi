@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
-
-from search_engine import build_index, search, tokenize  # Search engine .py
+from search_engine import ZoneSearchEngine 
 
 
 def main():
@@ -9,31 +8,31 @@ def main():
 
     with data_path.open("r", encoding="utf-8") as file:
         products = json.load(file)
-    
-    index = build_index(products)
 
-    print(f"{len(products)} ürün yüklendi.")
-    print("Çıkmak için q yaz.")
-
+    engine = ZoneSearchEngine(products)
+ 
+    print(f"{len(products)} ürün yüklendi ve indekslendi.")
+    print("Çıkmak için q yaz.") 
+  
     while True:
-        sorgu = input("\nArama: ").strip()
+        sorgu = input("\nArama: ").strip() 
 
-        if sorgu.lower() == "q":
+        if sorgu.lower() in {"q", "quit","exit"} :
             break
 
-        results = search(sorgu, products, index)
+        results = engine.search(sorgu) 
 
         if not results:
             print("Sonuç bulunamadı.")
-            continue
+            continue  
 
         for urun, score in results:
             print(
-                f"{urun['title']} | "
-                f"{urun['brand']} | "
-                f"{urun['price']} TL | "
+                f"{urun['title']} | " 
+                f"{urun.get('brand') or '-'} | "
+                f"{urun['price']} TL | " 
                 f"Skor: {score:.2f}"
-            )
+            ) 
 
 
 if __name__ == "__main__":

@@ -33,7 +33,9 @@ python main.py
 ```
 
 Farklı alan ağırlıklarının arama performansını ve gecikme sürelerini karşılaştıran deneyi çalıştırmak için:
-
 ```bash
 python experiment.py
 ```
+
+## Proje Raporu
+Deney sonuçları, ağırlık karşılaştırmaları ve değerlendirme notları için [RAPOR.md](RAPOR.md) dosyasına göz atabilirsiniz.

@@ -25,7 +25,7 @@
             id="query"
             type="search"
             name="q"
-            value="{{ request.args.get('q', '') }}"
+            value="{{ request.args.get('weight_' ~ field, default_weights[field]) }}"
         >
 
         <div class="form-row">

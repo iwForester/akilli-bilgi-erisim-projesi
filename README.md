@@ -20,6 +20,7 @@ Veri kaynağı olarak [Amazon Reviews 2023](https://huggingface.co/datasets/McAu
 Gerekli kütüphaneyi yüklemek için:
 ```bash
 pip install flask
+pip install flask matplotlib
 ```
 
 Web arayüzünü başlatmak için:

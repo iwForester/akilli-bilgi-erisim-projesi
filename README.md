@@ -8,7 +8,7 @@ Arama Motoru Geliştirme
 
 ## Geliştirici
 Furkan Gökbayrak
-
+ 
 ## Proje Hakkında
 Bu projede ürün başlığı, marka, açıklama, kategori ve müşteri yorumları gibi alanlarda arama yapabilen bir e-ticaret ürün arama motoru geliştirilecektir. Alanlara farklı ağırlıklar verilerek ürünlerin sorguya uygunluk puanları hesaplanacak ve sonuçlar bu puanlara göre sıralanacaktır.
 
@@ -30,4 +30,10 @@ python web_app.py
 Komut satırı (CLI) üzerinden arama yapmak için:
 ```bash
 python main.py
+```
+
+Farklı alan ağırlıklarının arama performansını ve gecikme sürelerini karşılaştıran deneyi çalıştırmak için:
+
+```bash
+python experiment.py
 ```

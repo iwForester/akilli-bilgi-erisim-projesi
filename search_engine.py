@@ -29,19 +29,19 @@ class ZoneSearchEngine:
 
     @classmethod
     def tokenize(cls, text):
-        """ Tokenizasyon işlemi """
+        # Tokenizasyon 
         if not text:
             return set()
         text = str(text).lower()
         tokens = set(re.findall(r"[^\W_]+", text))
         return tokens - cls.STOP_WORDS
-
+ 
     def _build_index(self):
-        """ Her bölge (zone) için kelime -> ürün ID'leri ters indeksini oluşturur. """
+       # Her bölge (zone) için kelime -> ürün ID'leri ters indeksini oluşturur. 
         index = {bolge: defaultdict(set) for bolge in self.weights}
 
         for urun in self.products:
-            urun_id = urun["id"]
+            urun_id = urun["id"] 
             for bolge in self.weights:
                 alan_metni = urun.get(bolge) or ""
                 for terim in self.tokenize(alan_metni):
@@ -50,16 +50,14 @@ class ZoneSearchEngine:
         return index
 
     def search(self, query, weights=None, match_all=True):
-        """
-        > query (str): Arama sorgusu  
-        > weights (dict, optional): özel bölge ağırlıkları
-        > match_all (bool): True ise AND / False ise OR eşleştirmesi ile getirir 
-        """
+        # query (str): Arama sorgusu  
+        # weights (dict, optional): özel bölge ağırlıkları
+        # match_all (bool): True ise AND / False ise OR eşleştirmesi ile getirir 
 
         active_weights = weights if weights is not None else self.weights
         terms = self.tokenize(query)
 
-        if not terms:
+        if not terms: 
             return []
 
         scores = defaultdict(float)
@@ -70,13 +68,13 @@ class ZoneSearchEngine:
 
             for bolge, weight in active_weights.items():
                 if weight <= 0 or bolge not in self.index:
-                    continue
+                    continue 
 
                 matched_ids = self.index[bolge].get(term, set())
                 term_matches.update(matched_ids)
 
-                for urun_id in matched_ids:
-                    scores[urun_id] += weight / len(terms)
+                for urun_id in matched_ids: 
+                    scores[urun_id] += active_weights[bolge] / len(terms)
 
             if candidate_ids is None:
                 candidate_ids = term_matches
